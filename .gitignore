@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+__marimo__/
+results/
+*.pyc
+*.zip
+.env
