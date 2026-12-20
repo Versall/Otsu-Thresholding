@@ -82,3 +82,26 @@ Tes memakai histogram sintetis, enumerasi kecil, pemeriksaan densitas, pengulang
 ## Notebook eksplorasi awal
 
 Dari akar uas jalankan `uv run --locked marimo edit notebooks/exploration.py`. Notebook ini membaca data/input/Coki.jpg dan menggunakan scikit-image untuk eksplorasi CPU. Pencarian enam kelas di notebook dapat memerlukan waktu lama. CLI eksperimen GPU tidak menjalankan notebook tersebut. Arsip percobaan lama berada di results/arsip pada komputer asal dan tidak dilacak Git.
+
+## Analisis memori tanpa ZIP
+
+Pengukuran mandiri membaca metadata.json, histograms.json dan summary/runs.csv dari eksperimen lengkap. Gunakan direktori hasil, misalnya results/default-cpu. Untuk membuat hasil baru tanpa arsip gunakan benchmark kemudian analyze, alih-alih all. Jalankan dari akar proyek.
+
+~~~powershell
+uv run --locked --no-group gpu python memory.py results/default-cpu
+~~~
+
+Untuk eksperimen GPU yang sudah selesai gunakan perintah berikut.
+
+~~~powershell
+uv run --locked python memory.py results/default
+~~~
+
+Hasil tersimpan di folder sejajar dengan akhiran -memory, misalnya results/default-cpu-memory. Buka memory.html, grafik memory.png, atau tabel memory_summary.csv dan memory_runs.csv. environment.json memuat konfigurasi sumber dan perangkat pengukuran ulang. Tambahkan --report-only untuk menyusun ulang laporan tanpa mengulang pencarian. Dashboard juga memuat ringkasan jika pengukuran tersedia.
+
+Pengukuran memori diulang dengan histogram, anggaran, perangkat CPU atau GPU dan seed sumber. Waktu ms dan FLOPs disalin dari hasil asli. Ambang dan skor diperiksa terhadap setiap run sumber sebelum tabel final ditulis. Tidak ada pengukuran saat pembuatan histogram atau visualisasi. Gunakan lingkungan yang sama agar hasil dapat direproduksi.
+
+- traced_peak_bytes mengukur puncak alokasi baru yang terlihat oleh tracemalloc termasuk buffer NumPy terdaftar. Sebagian biaya profiler ikut terhitung.
+- rss_start_bytes dan rss_sample_peak_bytes mengukur RAM fisik proses via psutil saat awal dan maksimum sampel. Jeda target 1 ms dapat lebih panjang sesuai penjadwalan Windows. rss_delta_bytes adalah selisih keduanya dalam satu run. Nilai nol dapat terjadi akibat penggunaan ulang memori atau durasi singkat.
+- gpu_pool_reserved_bytes mengukur total blok yang dicadangkan pool CuPy khusus setelah sinkronisasi, termasuk cache dan tanpa konteks CUDA. Kosong pada CPU. Hindari menyamakan angka ini dengan VRAM aktif.
+- Ringkasan mencantumkan median per kelompok dan maksimum alokasi terlacak. Kolom All menggabungkan semua kanal. Metrik RAM tidak dijumlahkan karena tumpang tindih.
