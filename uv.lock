@@ -668,8 +668,8 @@ wheels = [
 name = "uas"
 version = "1.0.0"
 source = { virtual = "." }
+default-groups = ["gpu"]
 dependencies = [
-    { name = "cupy-cuda12x", extra = ["ctk"] },
     { name = "marimo" },
     { name = "matplotlib" },
     { name = "numpy" },
@@ -679,9 +679,13 @@ dependencies = [
     { name = "scikit-image" },
 ]
 
+[package.dev-dependencies]
+gpu = [
+    { name = "cupy-cuda12x", extra = ["ctk"] },
+]
+
 [package.metadata]
 requires-dist = [
-    { name = "cupy-cuda12x", extras = ["ctk"], specifier = ">=14.0,<15" },
     { name = "marimo", specifier = ">=0.26.1" },
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "numpy", specifier = ">=2" },
@@ -690,6 +694,9 @@ requires-dist = [
     { name = "pillow", specifier = ">=11" },
     { name = "scikit-image", specifier = ">=0.25" },
 ]
+
+[package.metadata.requires-dev]
+gpu = [{ name = "cupy-cuda12x", extras = ["ctk"], specifier = ">=14.0,<15" }]
 
 [[package]]
 name = "uvicorn"

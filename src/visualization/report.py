@@ -1,3 +1,4 @@
+import numpy as np
 import csv, json, html, base64, statistics as st
 from PIL import Image
 import matplotlib
@@ -12,6 +13,7 @@ def write_csv(path, rows):
         w.writerows(rows)
 
 def analyze(cp,cfg,out,hist):
+    host = np.asarray if cp is np else cp.asnumpy
     groups={}
     rows=[]
     trials=[]
@@ -47,7 +49,7 @@ def analyze(cp,cfg,out,hist):
     images=channels(cp,cfg["image"])
     for name,h in hist.items():
         fig,axes=plt.subplots(1,2,figsize=(12,4),layout="constrained")
-        axes[0].fill_between(range(256),h.get(),color="#a9c5cf")
+        axes[0].fill_between(range(256),host(h),color="#a9c5cf")
         axes[0].set(xlabel="Intensitas",ylabel="Piksel",title=name+" | DP dan TPE anggaran terbesar")
         axes[1].set(xlabel="Trial",ylabel="Variansi terbaik",title="Median konvergensi")
         for n in [0]+cfg["budgets"]:
@@ -66,7 +68,6 @@ def analyze(cp,cfg,out,hist):
                     axes[0].axvline(v,color="#b84d20" if n else "#00685c",
                                     ls="--" if n else "-",label=rep["method"] if j==0 else None)
             if n:
-                import numpy as np
                 a=np.array([o["scores"] for o in g])
                 curve=np.median(np.maximum.accumulate(a,axis=1),axis=0)
                 axes[1].plot(range(1,n+1),curve,label=str(n),alpha=.8)
@@ -75,7 +76,7 @@ def analyze(cp,cfg,out,hist):
             labels=cp.zeros_like(images[name])
             for cut in t:
                 labels += images[name]>cut
-            Image.fromarray((labels*51).get()).save(out/"segmentation"/f"{name}_{n}.png")
+            Image.fromarray(host(labels*51)).save(out/"segmentation"/f"{name}_{n}.png")
         for ax in axes:
             ax.legend(fontsize=8)
         png=out/"figures"/(name+".png")
@@ -84,7 +85,7 @@ def analyze(cp,cfg,out,hist):
         plots.append('<img src="data:image/png;base64,'+base64.b64encode(png.read_bytes()).decode()+'">')
     write_csv(summary/"summary.csv",stats)
     meta=json.loads((out/"metadata.json").read_text())
-    doc="""<!doctype html><meta charset=utf-8><title>Otsu GPU</title>
+    doc="""<!doctype html><meta charset=utf-8><title>Otsu</title>
     <style>body{max-width:1200px;margin:auto;padding:3%;font:16px/1.5 Segoe UI,sans-serif;color:#17374c}
     table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px;text-align:right}
     th{background:#065a59;color:white}tr:nth-child(even){background:#eef5f7}img{width:100%}</style>
@@ -97,6 +98,6 @@ def analyze(cp,cfg,out,hist):
                round(r["variance"],5),round(r["gap_pct"],6),round(r["ms"],3),round(r["median_ms"],3),f'{r["flops"]:,}']
         doc+="<tr>"+"".join(f"<td>{v}</td>" for v in cells)+"</tr>"
     doc+="""</table><p>* Model operasi aritmetika array FP64, tanpa RNG, exp, konstanta skalar, operasi integer dan kontrol.
-    Waktu dinding disinkronkan dengan CUDA dari histogram sampai solusi siap di GPU. Gap relatif terhadap DP.
+    Waktu diukur dari histogram sampai solusi siap pada perangkat yang dipilih. Mode GPU memakai sinkronisasi CUDA. Gap relatif terhadap DP.
     Histogram dan segmentasi memakai run representatif. Kurva anggaran berbeda dapat bertumpuk karena seed sama.</p>"""
     (out/"report.html").write_text(doc+"".join(plots),encoding="utf8")
