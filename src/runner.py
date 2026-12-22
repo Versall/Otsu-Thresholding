@@ -45,16 +45,25 @@ def prepare(cp, cfg, out, info):
     save(out/"histograms.json",{name:h.tolist() for name,h in hist.items()})
     return hist
 
+def solve(cp, h, cfg, seed, budget):
+    if budget:
+        return run(cp, h, cfg, seed, budget)
+    return exact(cp, h)
+
+
+def warmup(cp, hist, cfg):
+    first = next(iter(hist.values()))
+    exact(cp, first)
+    run(cp, first, cfg, 0, cfg["startup"] + 3)
+
+
 def benchmark(cp, cfg, out, hist):
     is_cpu = cp.__name__ == "numpy"
     sync = (lambda: None) if is_cpu else cp.cuda.get_current_stream().synchronize
     jobs = [0]+cfg["budgets"]
     total = len(jobs)*len(hist)*len(cfg["seeds"])
     idx = 0
-    # Warm up both paths outside the timer.
-    first = next(iter(hist.values()))
-    exact(cp,first)
-    run(cp,first,cfg,0,cfg["startup"]+3)
+    warmup(cp, hist, cfg)
     sync()
     for i,seed in enumerate(cfg["seeds"]):
         for name,h in hist.items():
@@ -67,7 +76,7 @@ def benchmark(cp, cfg, out, hist):
                 print(f"[{idx}/{total}] {path.stem}", flush=True)
                 sync()
                 start = time.perf_counter_ns()
-                result = run(cp,h,cfg,seed,n) if n else exact(cp,h)
+                result = solve(cp, h, cfg, seed, n)
                 sync()
                 ms = (time.perf_counter_ns()-start)/1e6
                 t, value = result[:2]

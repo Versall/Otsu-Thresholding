@@ -8,9 +8,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 import psutil
-from src.runner import backend
-from src.core import exact
-from src.tpe import run
+from src.runner import backend, solve, warmup
 
 
 def measure(cp, solve):
@@ -78,15 +76,12 @@ def replay(root, dest):
         if len(previous)>len(rows) or any(None in r.values() or any(r[k]!=v for k,v in rows[i].items()) for i,r in enumerate(previous)):
             raise ValueError("Data parsial berbeda")
     env_file.write_text(json.dumps(env,indent=2))
-    first = next(iter(hist.values()))
-    exact(cp,first)
-    run(cp,first,cfg,0,cfg["startup"]+3)
-    tmp = dest/"memory_runs.partial"
+    warmup(cp, hist, cfg)
     with tmp.open("a", newline="",encoding="utf-8-sig") as f:
         for i,r in enumerate(rows[len(previous):],len(previous)):
             h = hist[r["channel"]]
             n,seed = int(r["budget"]),int(r["seed"])
-            result, data = measure(cp, lambda: run(cp,h,cfg,seed,n) if n else exact(cp,h))
+            result, data = measure(cp, lambda: solve(cp, h, cfg, seed, n))
             if result[0].tolist()!=[int(r[f"T{k}"]) for k in range(1,6)] or abs(float(result[1])-float(r["variance"]))>1e-6:
                 raise ValueError(f"Solusi replay berbeda pada run {i+1}")
             del result

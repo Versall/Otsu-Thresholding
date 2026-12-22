@@ -11,6 +11,9 @@ def main():
     p.add_argument("--device", choices=["gpu","cpu"], default="gpu",
                    help="GPU CuPy (default) atau CPU NumPy")
     args=p.parse_args()
+    cp, info = backend(args.device)
+    if args.action == "doctor":
+        return
     cfg=json.loads(Path(args.config).read_text(encoding="utf-8-sig"))
     if not (cfg["budgets"] and cfg["seeds"] and 2<=cfg["startup"]<min(cfg["budgets"])
             and 0<cfg["gamma"]<1 and cfg["sigma"]>0 and cfg["candidates"]>0
@@ -18,12 +21,8 @@ def main():
         p.error("Periksa parameter konfigurasi")
     suffix = "-cpu" if args.device == "cpu" else ""
     out=Path(args.output or "results/"+Path(args.config).stem+suffix).resolve()
-    if args.action=="doctor":
-        backend(args.device)
-        return
     for sub in ["raw","summary","figures","segmentation"]:
         (out/sub).mkdir(parents=True,exist_ok=True)
-    cp,info=backend(args.device)
     hist=prepare(cp,cfg,out,info)
     if args.action in ("benchmark","all"):
         benchmark(cp,cfg,out,hist)

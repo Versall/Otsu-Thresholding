@@ -1,5 +1,6 @@
 import numpy as np
-import csv, json, html, base64, statistics as st
+import json, html, base64, statistics as st
+import pandas as pd
 from PIL import Image
 import matplotlib
 matplotlib.use("Agg")
@@ -7,10 +8,7 @@ import matplotlib.pyplot as plt
 from src.images import channels
 
 def write_csv(path, rows):
-    with path.open("w",newline="",encoding="utf-8-sig") as f:
-        w=csv.DictWriter(f,fieldnames=rows[0])
-        w.writeheader()
-        w.writerows(rows)
+    pd.DataFrame(rows).to_csv(path, index=False, encoding="utf-8-sig")
 
 def analyze(cp,cfg,out,hist):
     host = np.asarray if cp is np else cp.asnumpy
@@ -92,12 +90,10 @@ def analyze(cp,cfg,out,hist):
     <h1>Multilevel Otsu · DP dan TPE manual</h1>"""
     doc+="<p>"+html.escape(str(meta["environment"]))+"</p>"
     doc+=f"<p>{len(rows)} run, {len(trials)} trial. Lima ambang per kanal. Baris mewakili run terdekat dengan median waktu. Anggaran 0 menandai DP.</p>"
-    doc+="<table><tr>"+"".join("<th>"+s+"</th>" for s in ["Kanal","Metode","Trial","Seed","T1 – T5","J","Gap %","ms","Median ms","FLOPs*"])+"</tr>"
-    for r in stats:
-        cells=[r["channel"],r["method"],r["budget"],r["seed"]," · ".join(str(r[f"T{i}"]) for i in range(1,6)),
-               round(r["variance"],5),round(r["gap_pct"],6),round(r["ms"],3),round(r["median_ms"],3),f'{r["flops"]:,}']
-        doc+="<tr>"+"".join(f"<td>{v}</td>" for v in cells)+"</tr>"
-    doc+="""</table><p>* Model operasi aritmetika array FP64, tanpa RNG, exp, konstanta skalar, operasi integer dan kontrol.
+    columns = ["channel","method","budget","seed","T1","T2","T3","T4","T5",
+               "variance","gap_pct","ms","median_ms","flops"]
+    doc += pd.DataFrame(stats)[columns].round(6).to_html(index=False, border=0)
+    doc+="""<p>FLOPs dihitung dengan model operasi aritmetika array FP64, tanpa RNG, exp, konstanta skalar, operasi integer dan kontrol.
     Waktu diukur dari histogram sampai solusi siap pada perangkat yang dipilih. Mode GPU memakai sinkronisasi CUDA. Gap relatif terhadap DP.
     Histogram dan segmentasi memakai run representatif. Kurva anggaran berbeda dapat bertumpuk karena seed sama.</p>"""
     (out/"report.html").write_text(doc+"".join(plots),encoding="utf8")
