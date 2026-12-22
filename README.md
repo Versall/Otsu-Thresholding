@@ -2,6 +2,17 @@
 
 Eksperimen UAS Sistem Kontrol Robotika Lanjut. Satu citra, empat histogram 256 tingkat, lima ambang integer per kanal dan enam kelas. TPE di sini adalah implementasi Parzen diskrit manual, tanpa Optuna. Tidak ada model neural yang perlu dilatih.
 
+## Mulai cepat
+
+Gunakan nama output baru jika hasil sebelumnya dibuat dengan kode berbeda.
+
+~~~powershell
+uv run --no-group gpu python main.py --device cpu --output results/cpu-baru
+uv run --no-group gpu python memory.py results/cpu-baru
+~~~
+
+Untuk GPU jalankan uv run python main.py. Aksi bawaan adalah all. Perintah export merupakan alias analyze.
+
 ## CPU tanpa CUDA
 
 Gunakan Windows x64 dan uv, lalu jalankan dari akar repositori di PowerShell.
@@ -14,7 +25,7 @@ uv run --locked --no-group gpu python main.py all --device cpu
 uv run --locked --no-group gpu marimo run notebooks/dashboard.py
 ~~~
 
-Opsi uv --no-group gpu melewati instalasi paket CUDA. Opsi program --device cpu memilih NumPy untuk seluruh perhitungan. Jika sudah memasang dependensi GPU, cukup tambahkan --device cpu pada perintah Python. Gunakan opsi perangkat yang sama untuk prepare, benchmark, analyze dan export. Hasil CPU memakai folder results/smoke-cpu dan results/default-cpu serta ZIP dengan nama yang sama. Bila memakai --output, pilih folder berbeda untuk setiap perangkat. Seed sama tidak menjamin urutan sampel identik antara NumPy dan CuPy.
+Opsi uv --no-group gpu melewati instalasi paket CUDA. Opsi program --device cpu memilih NumPy untuk seluruh perhitungan. Jika sudah memasang dependensi GPU, cukup tambahkan --device cpu pada perintah Python. Gunakan opsi perangkat yang sama untuk prepare, benchmark, analyze dan export. Hasil CPU memakai folder results/smoke-cpu dan results/default-cpu. Bila memakai --output, pilih folder berbeda untuk setiap perangkat. Seed sama tidak menjamin urutan sampel identik antara NumPy dan CuPy.
 
 ## GPU (default)
 
@@ -37,14 +48,14 @@ Untuk menjalankan tiap tahap secara terpisah gunakan perintah berikut sebagai pe
 uv run --locked python main.py prepare
 uv run --locked python main.py benchmark
 uv run --locked python main.py analyze
-uv run --locked python main.py export
+
 ~~~
 
 Benchmark dan analyze menyiapkan histogram secara otomatis. Jalankan lagi perintah yang sama untuk melanjutkan. Setiap JSON selesai ditulis secara atomik. Jika terputus di tengah satu run, hanya run itu yang perlu diulang bersama sisa antrean. Jika mengubah konfigurasi, lingkungan, gambar atau kode, pilih nama baru, misalnya --output results/ulang01. Gunakan opsi yang sama pada setiap tahap. Untuk gambar lain salin configs/default.json dengan nama baru dan ubah image. Jalur relatif terhadap akar proyek. Gunakan hasil di bawah results agar dashboard menemukannya.
 
 ## Hasil
 
-- results/default.zip berisi keluaran lengkap. results/default/report.html dapat dibuka offline.
+- results/default/report.html dapat dibuka offline.
 - raw berisi satu JSON per run dengan kandidat dan skor, termasuk kandidat tidak valid bernilai -1.
 - summary/runs.csv memuat semua run. summary/trials.csv memuat semua percobaan TPE. summary/summary.csv memuat run terdekat median waktu, mean, median, simpangan baku sampel dan rerata selisih. Seed DP menandai nomor pasangan pengulangan saja.
 - figures berisi histogram serta kurva median konvergensi. segmentation berisi PNG kelas 0 sampai 5 dengan tingkat 0,51,...,255. Angka 0 pada nama berkas menunjukkan DP.
@@ -85,7 +96,7 @@ Dari akar uas jalankan `uv run --locked marimo edit notebooks/exploration.py`. N
 
 ## Analisis memori tanpa ZIP
 
-Pengukuran mandiri membaca metadata.json, histograms.json dan summary/runs.csv dari eksperimen lengkap. Gunakan direktori hasil, misalnya results/default-cpu. Untuk membuat hasil baru tanpa arsip gunakan benchmark kemudian analyze, alih-alih all. Jalankan dari akar proyek.
+Pengukuran mandiri membaca metadata.json, histograms.json dan summary/runs.csv dari eksperimen lengkap. Gunakan direktori hasil, misalnya results/default-cpu. Semua hasil disimpan langsung tanpa ZIP. Jalankan dari akar proyek.
 
 ~~~powershell
 uv run --locked --no-group gpu python memory.py results/default-cpu

@@ -1,5 +1,5 @@
 import math
-from src.otsu.core import prefix, score
+from src.core import prefix, score
 
 def density(cp, kernel, history):
     # One normalized discrete Gaussian per observation, plus a uniform prior.

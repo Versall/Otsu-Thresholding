@@ -1,9 +1,9 @@
 import itertools, unittest, json
 from pathlib import Path
 import numpy as np
-from src.otsu.core import exact, direct, score, prefix
-from src.optimizers.tpe import run, density
-from src.metrics.cost import flops
+from src.core import exact, direct, score, prefix
+from src.tpe import run, density
+from src.cost import flops
 
 class TestMath(unittest.TestCase):
     def test_exact(self):

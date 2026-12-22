@@ -1,11 +1,11 @@
-import argparse, json, os, shutil
+import argparse, json, os
 from pathlib import Path
-from src.experiments.runner import backend,prepare,benchmark
+from src.runner import backend,prepare,benchmark
 
 def main():
     os.chdir(Path(__file__).resolve().parent)
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices=["doctor","prepare","benchmark","analyze","export","all"])
+    p.add_argument("action",nargs="?",default="all",choices=["doctor","prepare","benchmark","analyze","export","all"])
     p.add_argument("--config",default="configs/default.json")
     p.add_argument("--output")
     p.add_argument("--device", choices=["gpu","cpu"], default="gpu",
@@ -23,18 +23,14 @@ def main():
         return
     for sub in ["raw","summary","figures","segmentation"]:
         (out/sub).mkdir(parents=True,exist_ok=True)
-    if args.action!="export":
-        cp,info=backend(args.device)
-        hist=prepare(cp,cfg,out,info)
-        if args.action in ["benchmark","all"]:
-            benchmark(cp,cfg,out,hist)
-        if args.action in ["analyze","all"]:
-            from src.visualization.report import analyze
-            analyze(cp,cfg,out,hist)
-    if args.action in ["export","all"]:
-        if not (out/"report.html").is_file():
-            p.error("Jalankan analyze terlebih dahulu")
-        print(shutil.make_archive(str(out),"zip",out))
+    cp,info=backend(args.device)
+    hist=prepare(cp,cfg,out,info)
+    if args.action in ("benchmark","all"):
+        benchmark(cp,cfg,out,hist)
+    if args.action in ("analyze","export","all"):
+        from src.report import analyze
+        analyze(cp,cfg,out,hist)
+    print(out)
 
 if __name__=="__main__":
     main()

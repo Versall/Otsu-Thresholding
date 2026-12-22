@@ -8,9 +8,9 @@ from contextlib import nullcontext
 from pathlib import Path
 
 import psutil
-from src.experiments.runner import backend
-from src.otsu.core import exact
-from src.optimizers.tpe import run
+from src.runner import backend
+from src.core import exact
+from src.tpe import run
 
 
 def measure(cp, solve):

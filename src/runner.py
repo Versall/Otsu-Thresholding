@@ -1,9 +1,9 @@
 import hashlib, json, platform, time, sys
 from pathlib import Path
-from src.preprocessing.images import channels, histogram
-from src.otsu.core import exact, direct
-from src.optimizers.tpe import run
-from src.metrics.cost import flops
+from src.images import channels, histogram
+from src.core import exact, direct
+from src.tpe import run
+from src.cost import flops
 
 def save(path, obj):
     tmp = path.with_suffix(".tmp")

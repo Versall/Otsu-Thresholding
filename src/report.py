@@ -4,7 +4,7 @@ from PIL import Image
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from src.preprocessing.images import channels
+from src.images import channels
 
 def write_csv(path, rows):
     with path.open("w",newline="",encoding="utf-8-sig") as f:
