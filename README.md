@@ -4,17 +4,22 @@ Proyek ini mencari **lima ambang untuk membagi citra menjadi enam kelas intensit
 
 Kedua metode memaksimalkan variansi antarkelas Otsu. **Dynamic Programming (DP)** menghitung solusi optimal sebagai acuan. **Tree-structured Parzen Estimator (TPE)** menggunakan hasil percobaan sebelumnya untuk memilih kandidat ambang berikutnya.
 
-## Mulai dari animasi
+## Notebook interaktif
 
 Siapkan Windows 64-bit, Git, dan [uv](https://docs.astral.sh/uv/). Jalankan perintah berikut di PowerShell. Jika proyek sudah ada di komputer, langsung buka foldernya dan jalankan perintah terakhir.
 
 ~~~powershell
 git clone https://github.com/Versall/Otsu-Thresholding.git
 cd Otsu-Thresholding
-uv run --locked --no-group gpu marimo run notebooks/animasi.py
+uv run --locked --no-group gpu marimo run notebooks/otsu.py
 ~~~
 
-Buka alamat yang muncul di terminal. Pilih **Gray → DP**, lalu tekan **Mulai / ulangi**. Amati perubahan histogram dan segmentasi dari dua hingga enam kelas. Setelah itu, pilih **TPE**, tentukan jumlah trial dan seed, lalu tekan tombol yang sama.
+Buka alamat yang muncul di terminal. Tiga tampilan memakai pilihan kanal yang sama.
+
+- **Eksplorasi** menampilkan histogram dan statistik RGB serta grayscale. Geser T1 sampai T5 untuk melihat segmentasi dan membandingkan variansi dengan DP. Nilai awal mengikuti DP. Tombol scikit-image menjalankan perhitungan tambahan yang dapat memakan waktu lama.
+- **Animasi** memperlihatkan pencarian DP atau TPE secara langsung.
+- **Hasil** menampilkan tabel dan grafik eksperimen yang dipilih. Jika tersedia, laporan memori juga dapat diunduh. Tampilan ini membaca hasil tersimpan, terpisah dari pengaturan ambang manual.
+ Pilih **Animasi → Gray → DP**, lalu tekan **Mulai / ulangi**. Amati perubahan histogram dan segmentasi dari dua hingga enam kelas. Setelah itu, pilih **TPE**, tentukan jumlah trial dan seed, lalu tekan tombol yang sama.
 
 - Garis **hijau** menandai ambang terbaik yang menentukan segmentasi.
 - Garis **jingga putus-putus** menunjukkan kandidat TPE terbaru saat tampilan diperbarui.
@@ -88,12 +93,3 @@ uv run --locked python memory.py results/gpu
 Buka **memory.html** di `results/cpu-memory` atau `results/gpu-memory`. Grafik PNG dan tabel CSV tersedia di folder yang sama.
 
 Alokasi terlacak dan RAM fisik proses (RSS) saling tumpang tindih, jadi jangan menjumlahkan keduanya. Sampel RSS dapat melewatkan puncak singkat. Angka cadangan GPU mencakup cache CuPy.
-
-## Notebook lain
-
-Buka dashboard setelah eksperimen selesai untuk membandingkan hasil. Gunakan notebook eksplorasi untuk memeriksa citra dan histogram serta menjalankan Otsu dari scikit-image.
-
-~~~powershell
-uv run --locked --no-group gpu marimo run notebooks/dashboard.py
-uv run --locked --no-group gpu marimo edit notebooks/exploration.py
-~~~
