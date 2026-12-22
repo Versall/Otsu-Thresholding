@@ -1,54 +1,99 @@
-# Multilevel Otsu
+# Multilevel Otsu dengan DP dan TPE
 
-Proyek ini mencari lima ambang untuk kanal merah, hijau, biru dan grayscale. DP menghitung solusi optimal. TPE mencari pendekatannya dengan jumlah percobaan yang diatur di configs/default.json.
+Proyek ini mencari **lima ambang untuk membagi citra menjadi enam kelas intensitas**. Kanal merah, hijau, biru, dan grayscale dianalisis secara terpisah. Gambar contoh [Coki.jpg](data/input/Coki.jpg) sudah tersedia di repositori.
 
-## Menjalankan proyek
+Kedua metode memaksimalkan variansi antarkelas Otsu. **Dynamic Programming (DP)** menghitung solusi optimal sebagai acuan. **Tree-structured Parzen Estimator (TPE)** menggunakan hasil percobaan sebelumnya untuk memilih kandidat ambang berikutnya.
 
-Buka PowerShell di folder proyek. Pilih salah satu perintah berikut. uv akan menyiapkan dependensinya.
+## Mulai dari animasi
 
-CPU tanpa CUDA
-
-~~~powershell
-uv run --no-group gpu python main.py --device cpu --output results/cpu
-~~~
-
-GPU NVIDIA
+Siapkan Windows 64-bit, Git, dan [uv](https://docs.astral.sh/uv/). Jalankan perintah berikut di PowerShell. Jika proyek sudah ada di komputer, langsung buka foldernya dan jalankan perintah terakhir.
 
 ~~~powershell
-uv run python main.py --output results/gpu
+git clone https://github.com/Versall/Otsu-Thresholding.git
+cd Otsu-Thresholding
+uv run --locked --no-group gpu marimo run notebooks/animasi.py
 ~~~
 
-Gunakan folder yang sama untuk melanjutkan proses yang terputus. Pilih folder baru setelah mengganti konfigurasi, kode, gambar atau perangkat.
+Buka alamat yang muncul di terminal. Pilih **Gray → DP**, lalu tekan **Mulai / ulangi**. Amati perubahan histogram dan segmentasi dari dua hingga enam kelas. Setelah itu, pilih **TPE**, tentukan jumlah trial dan seed, lalu tekan tombol yang sama.
+
+- Garis **hijau** menandai ambang terbaik yang menentukan segmentasi.
+- Garis **jingga putus-putus** menunjukkan kandidat TPE terbaru saat tampilan diperbarui.
+- Pengatur kecepatan mengubah jeda animasi. Histogram tetap dihitung dari seluruh piksel.
+
+Animasi berjalan di CPU dan bisa dibuka sebelum eksperimen. Tekan **Ctrl+C** di terminal untuk menghentikan Marimo.
+
+## Menjalankan eksperimen
+
+Pilih salah satu perangkat. Perintah pertama memeriksa lingkungan, lalu perintah kedua menjalankan pencarian dan membuat laporan.
+
+### CPU dengan NumPy
+
+~~~powershell
+uv run --locked --no-group gpu python main.py doctor --device cpu
+uv run --locked --no-group gpu python main.py --device cpu --output results/cpu
+~~~
+
+### GPU NVIDIA dengan CuPy
+
+Gunakan driver NVIDIA yang mendukung CUDA 12.9. Jika pemeriksaan GPU gagal, program akan berhenti. Gunakan perintah CPU di atas untuk menjalankan eksperimen tanpa CUDA.
+
+~~~powershell
+uv run --locked python main.py doctor --device gpu
+uv run --locked python main.py --device gpu --output results/gpu
+~~~
+
+Jika proses terputus, ulangi perintah dengan folder keluaran yang sama. Program melewati run yang sudah selesai. Gunakan folder baru setelah mengubah kode, gambar, konfigurasi, atau perangkat.
+
+### Pengaturan
+
+Ubah [configs/default.json](configs/default.json) untuk menyesuaikan eksperimen.
+
+| Parameter | Fungsi |
+|---|---|
+| `image` | Lokasi gambar relatif terhadap akar proyek |
+| `budgets` | Jumlah trial untuk setiap pencarian TPE yang dimulai dari awal |
+| `seeds` | Daftar seed untuk pengulangan. DP diulang untuk mengukur variasi waktu |
+| `startup` | Jumlah trial acak awal, termasuk dalam anggaran trial |
+| `candidates` | Jumlah kandidat yang dipertimbangkan pada setiap langkah adaptif |
+| `gamma` | Proporsi hasil terbaik untuk membentuk distribusi kandidat yang baik |
+| `sigma` | Lebar kernel Gaussian pada model TPE |
 
 ## Membaca hasil
 
-Buka report.html di folder keluaran. Folder summary berisi tabel ringkasan, seluruh run dan riwayat trial. Folder figures berisi grafik, sedangkan segmentation berisi gambar enam kelas.
+Buka **report.html** di folder keluaran. Setiap baris menampilkan ambang dari run yang waktunya paling dekat dengan median kelompoknya. Anggaran 0 menandai DP.
 
-Waktu dihitung dari histogram sampai lima ambang diperoleh. FLOPs adalah estimasi operasi aritmetika array FP64. Hitungan tidak mencakup pengacakan, operasi integer dan fungsi eksponensial. Kolom gap_pct menunjukkan selisih relatif variansi terhadap DP.
+| Berkas atau folder | Isi |
+|---|---|
+| `summary/summary.csv` | Ringkasan tiap kanal, metode, dan anggaran |
+| `summary/runs.csv` | Lima ambang, variansi, waktu, dan FLOPs setiap run |
+| `summary/trials.csv` | Kandidat dan skor setiap trial TPE. Skor −1 menandai kelas kosong |
+| `figures/` | Histogram dan grafik konvergensi |
+| `segmentation/` | Citra hasil pembagian enam kelas |
+| `metadata.json` | Konfigurasi dan lingkungan eksekusi |
 
-## Memori
+**Waktu** diukur dari histogram yang sudah tersedia hingga solusi diperoleh. Pembacaan gambar dan pembuatan grafik berada di luar pengukuran. **FLOPs** merupakan estimasi aritmetika array FP64, tanpa pengacakan, operasi integer, dan fungsi eksponensial. **gap_pct** menunjukkan persentase selisih skor terhadap DP. Semakin kecil nilainya, semakin dekat skor TPE dengan optimum.
 
-Jalankan pengukuran terpisah agar pencatatan memori tidak memengaruhi waktu eksperimen.
+## Mengukur memori
 
-~~~powershell
-uv run --no-group gpu python memory.py results/cpu
-~~~
-
-Untuk GPU gunakan uv run python memory.py results/gpu. Buka memory.html di folder berakhiran -memory. Alokasi terlacak dan RAM proses (RSS) saling tumpang tindih. Sampel RSS dapat melewatkan puncak singkat. Cadangan GPU mencakup cache CuPy.
-
-## Notebook
-
-~~~powershell
-uv run --no-group gpu marimo run notebooks/dashboard.py
-uv run --no-group gpu marimo edit notebooks/exploration.py
-~~~
-
-## Animasi langsung
+Jalankan perintah sesuai folder eksperimen yang sudah selesai. Program mengulangi pencarian secara terpisah agar pemantauan memori tidak memengaruhi waktu benchmark.
 
 ~~~powershell
-uv run --no-group gpu marimo run notebooks/animasi.py
+# CPU
+uv run --locked --no-group gpu python memory.py results/cpu
+
+# GPU
+uv run --locked python memory.py results/gpu
 ~~~
 
-Pilih kanal dan metode lalu tekan Mulai / ulangi. DP memperlihatkan solusi dua sampai enam kelas. TPE menampilkan kandidat terbaru dan ambang terbaik secara berkala. Trial dan seed berlaku untuk TPE. Semua piksel dipakai untuk menghitung histogram. Hanya pratinjau yang diperkecil. Animasi memakai CPU dan jeda visual sehingga durasinya tidak digunakan sebagai waktu benchmark.
+Buka **memory.html** di `results/cpu-memory` atau `results/gpu-memory`. Grafik PNG dan tabel CSV tersedia di folder yang sama.
 
-Dokumentasi Marimo [pembaruan keluaran sel](https://docs.marimo.io/api/outputs/).
+Alokasi terlacak dan RAM fisik proses (RSS) saling tumpang tindih, jadi jangan menjumlahkan keduanya. Sampel RSS dapat melewatkan puncak singkat. Angka cadangan GPU mencakup cache CuPy.
+
+## Notebook lain
+
+Buka dashboard setelah eksperimen selesai untuk membandingkan hasil. Gunakan notebook eksplorasi untuk memeriksa citra dan histogram serta menjalankan Otsu dari scikit-image.
+
+~~~powershell
+uv run --locked --no-group gpu marimo run notebooks/dashboard.py
+uv run --locked --no-group gpu marimo edit notebooks/exploration.py
+~~~
