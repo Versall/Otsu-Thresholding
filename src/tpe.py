@@ -7,7 +7,7 @@ def density(cp, kernel, history):
     cp.add.at(counts, (cp.arange(5)[:,None], history.T), 1)
     return ((counts[:,:,None]*kernel).sum(axis=1) + 1/255)/(len(history)+1)
 
-def run(cp, h, cfg, seed, budget):
+def run(cp, h, cfg, seed, budget, update=None):
     stats = prefix(cp, h)
     rng = cp.random.RandomState(seed)
     grid = cp.arange(255, dtype=cp.float64)
@@ -34,5 +34,7 @@ def run(cp, h, cfg, seed, budget):
             t = cp.sort(candidates[ratio.argmax().reshape(1)].reshape(5))
         cuts[n] = t
         values[n] = score(cp, stats, t)
+        if update is not None:
+            update(n+1, cuts[:n+1], values[:n+1])
     best = values.argmax().reshape(1)
     return cuts[best].reshape(5), values[best].reshape(()), cuts, values

@@ -8,7 +8,7 @@ def contribution(cp, q, s):
     # Mask after computing all pairs to keep operation counts fixed.
     return cp.where(q > 0, s*s / cp.where(q > 0, q, 1.), -cp.inf)
 
-def exact(cp, h):
+def exact(cp, h, update=None):
     w, m, base = prefix(cp, h)
     H = contribution(cp, w[None,:]-w[:,None], m[None,:]-m[:,None])
     d = H[0]
@@ -17,12 +17,17 @@ def exact(cp, h):
         z = d[:,None] + H
         back.append(z.argmax(axis=0))
         d = z.max(axis=0)
-    j = cp.array([h.size])
+        if update is not None:
+            update(len(back)+1, boundaries(cp,back,h.size), d[-1]-base)
+    return boundaries(cp,back,h.size), d[-1]-base
+
+def boundaries(cp, back, size):
+    j = cp.array([size])
     cuts = []
     for row in reversed(back):
         j = row[j]
         cuts.append(j-1)
-    return cp.concatenate(cuts[::-1]), d[-1]-base
+    return cp.concatenate(cuts[::-1])
 
 def score(cp, stats, t):
     w, m, base = stats

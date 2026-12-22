@@ -42,3 +42,13 @@ Untuk GPU gunakan uv run python memory.py results/gpu. Buka memory.html di folde
 uv run --no-group gpu marimo run notebooks/dashboard.py
 uv run --no-group gpu marimo edit notebooks/exploration.py
 ~~~
+
+## Animasi langsung
+
+~~~powershell
+uv run --no-group gpu marimo run notebooks/animasi.py
+~~~
+
+Pilih kanal dan metode lalu tekan Mulai / ulangi. DP memperlihatkan solusi dua sampai enam kelas. TPE menampilkan kandidat terbaru dan ambang terbaik secara berkala. Trial dan seed berlaku untuk TPE. Semua piksel dipakai untuk menghitung histogram. Hanya pratinjau yang diperkecil. Animasi memakai CPU dan jeda visual sehingga durasinya tidak digunakan sebagai waktu benchmark.
+
+Dokumentasi Marimo [pembaruan keluaran sel](https://docs.marimo.io/api/outputs/).
